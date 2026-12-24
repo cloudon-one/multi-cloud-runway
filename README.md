@@ -232,8 +232,11 @@ python3 scripts/validate-security-policies.py              # Policy validation
 [Infrastructure Validation](.github/workflows/validate.yml) runs on pull requests
 to `main` and manual dispatch. New commits cancel superseded runs.
 
-One job scans tracked files for secrets. Markdown and license-only PRs stop there.
-Other PRs also run YAML lint, input and policy checks, formatting, TFLint,
+One job runs [CloudOn Git Security Scanner](https://github.com/marketplace/actions/git-security-scanner)
+on the current checkout. Markdown and license-only PRs run Gitleaks alone.
+Other PRs and manual runs include Trivy dependency and configuration scans.
+Secrets, critical findings and scanner errors block CI. Reports stay on the runner.
+Infrastructure changes also run YAML lint, input and policy checks, formatting, TFLint,
 the tfsec and Checkov gates, and Terragrunt validation for both clouds.
 Manual dispatch runs every step.
 
