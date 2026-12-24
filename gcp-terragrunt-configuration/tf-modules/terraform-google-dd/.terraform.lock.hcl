@@ -3,9 +3,10 @@
 
 provider "registry.terraform.io/datadog/datadog" {
   version     = "3.73.0"
-  constraints = ">= 1.9.0"
+  constraints = "~> 3.73"
   hashes = [
     "h1:B/yynEUa+5DKsEUCCB0NNkhz8YEa5MKPT4ELcny23Cw=",
+    "h1:S+93rMf+8lheyapyOhYtwniN4LO3wvuD3dMwmB2ngQg=",
     "zh:1ed88dcedb4d23eae4e8287a37f719162766abe9d119e134ea6b0a9923326585",
     "zh:2e2faf2641fc8c9488cc6c295e4fa57603eda7dde4e407f5e8dbbce9c010211c",
     "zh:35bed314bf8721b6bfbf9b1cd3336bf0c7c22f4cc429f1045a19088a4fbc689c",
@@ -27,6 +28,7 @@ provider "registry.terraform.io/hashicorp/google" {
   version     = "7.1.1"
   constraints = ">= 3.5.0, >= 3.30.0"
   hashes = [
+    "h1:+503QqsMOI/ckB+CAXYSm+WrYh2mqQNDKSNO6jISWeE=",
     "h1:pQKxKh+bqz7MhpDDPVfEaNXMQtkp3xj3SAeMolfrgpo=",
     "zh:03ee9fdc0d157a606aba68658de6dc809fc3335cccb7c537373d8643412c1327",
     "zh:110e8ffe81deb8c203ecf310a15c2dedca1dfc936473a247b8a4f98adebd86f5",
@@ -47,6 +49,7 @@ provider "registry.terraform.io/hashicorp/random" {
   version     = "3.7.2"
   constraints = ">= 2.0.0"
   hashes = [
+    "h1:356j/3XnXEKr9nyicLUufzoF4Yr6hRy481KIxRVpK0c=",
     "h1:hkKSY5xI4R1H4Yrg10HHbtOoxZif2dXa9HFPSbaVg5o=",
     "zh:14829603a32e4bc4d05062f059e545a91e27ff033756b48afbae6b3c835f508f",
     "zh:1527fb07d9fea400d70e9e6eb4a2b918d5060d604749b6f1c361518e7da546dc",

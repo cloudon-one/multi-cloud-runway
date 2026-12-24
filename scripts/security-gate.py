@@ -7,7 +7,10 @@ Single source of truth for both the CI `security-scan` job and
 Controls: PCI-DSS 6.3.2 (code review/scanning), CIS 1.x, SOC2 CC7.1.
 """
 
+from collections import Counter
+from datetime import date
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -33,8 +36,29 @@ def export_index():
     return tmp
 
 
+def exceptions():
+    permitted = Counter()
+    for entry in loaders.load_vars_yaml(REPO / ".github/security-exceptions.yaml"):
+        if not entry["reason"] or not entry["owner"] or date.fromisoformat(entry["expires"]) <= date.today():
+            raise ValueError(f"Missing owner, reason or expired exception: {entry['findings'][0]}")
+        permitted.update(entry["findings"])
+    return permitted
+
+
+def checkov_key(check):
+    key = f'{check["check_id"]} {check["file_path"]} {check["resource"]}'
+    if check["check_id"] == "CKV_TF_1":
+        block = "".join(line for _, line in check["code_block"])
+        source = re.search(r'(?m)^\s*source\s*=\s*"([^"]+)"', block)
+        if source and re.search(r'(?m)^\s*version\s*=\s*"=?\s*\d+\.\d+\.\d+"', block):
+            key += " " + source[1]
+    return key
+
+
 def main():
     th = loaders.load_vars_yaml(THRESHOLDS)
+    permitted = exceptions()
+    findings = Counter()
     fail = False
     scan_root = export_index()
 
@@ -47,13 +71,20 @@ def main():
             r = subprocess.run(["tfsec", str(scan_root / tree), "--format", "json",
                                 "--no-color"], capture_output=True, text=True)
             try:
-                results = json.loads(r.stdout or "{}").get("results") or []
-            except ValueError:
-                results = []
+                results = json.loads(r.stdout)["results"]
+                if r.returncode not in (0, 1) or not isinstance(results, list) or (
+                        r.returncode == 1 and not results):
+                    raise ValueError
+            except (ValueError, KeyError, TypeError):
+                print(f"FAIL: invalid tfsec report for {tree} (exit {r.returncode})",
+                      file=sys.stderr)
+                fail = True
+                continue
             for res in results:
                 fname = (res.get("location") or {}).get("filename", "")
                 if res.get("severity") in sev and not cached(fname):
                     sev[res["severity"]] += 1
+                    findings[f'{res["long_id"]} {res["resource"]} {fname}'] += 1
         print(f"tfsec: {sev} (max HIGH {th['max_tfsec_high']}, "
               f"max CRITICAL {th['max_tfsec_critical']})")
         if sev["CRITICAL"] > th["max_tfsec_critical"] or \
@@ -71,11 +102,21 @@ def main():
         try:
             data = json.loads(r.stdout)
             data = data if isinstance(data, list) else [data]
-            failed = sum(1 for d in data
+            if r.returncode not in (0, 1) or not data or any(
+                    d["summary"]["parsing_errors"] or not d["summary"]["resource_count"]
+                    or d["summary"]["failed"] != len(d["results"]["failed_checks"])
+                    for d in data):
+                raise ValueError
+            checks = [c for d in data
                          for c in (d.get("results", {}) or {}).get("failed_checks", [])
                          if not cached(c.get("file_path", "")
-                                       + c.get("repo_file_path", "")))
-        except ValueError:
+                                       + c.get("repo_file_path", ""))]
+            failed = len(checks)
+            findings.update(checkov_key(c) for c in checks)
+            if r.returncode == 1 and not any(d["summary"]["failed"] for d in data):
+                raise ValueError
+        except (ValueError, KeyError, TypeError):
+            print(f"FAIL: invalid Checkov report (exit {r.returncode})", file=sys.stderr)
             failed = -1
         print(f"checkov failed checks: {failed} (max {th['max_checkov_failed']})")
         if failed < 0 or failed > th["max_checkov_failed"]:
@@ -86,6 +127,9 @@ def main():
         fail = True
 
     shutil.rmtree(scan_root, ignore_errors=True)
+    for key in findings - permitted:
+        print(f"FAIL: unapproved finding: {key}", file=sys.stderr)
+        fail = True
     return 1 if fail else 0
 
 

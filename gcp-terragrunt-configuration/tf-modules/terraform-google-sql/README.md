@@ -36,7 +36,7 @@ module "cloud_sql" {
   ip_configuration = {
     ipv4_enabled       = false
     private_network    = "projects/my-project/global/networks/vpc"
-    require_ssl        = true
+    ssl_mode           = "ENCRYPTED_ONLY"
     authorized_networks = []
   }
   
@@ -45,7 +45,6 @@ module "cloud_sql" {
   db_charset     = "UTF8"
   db_collation   = "en_US.UTF8"
   user_name      = "app_user"
-  user_password  = "secure_password_123"
   
   # Backup Configuration
   backup_configuration = {
@@ -178,7 +177,7 @@ graph TB
 ip_configuration = {
   ipv4_enabled       = false
   private_network    = "projects/PROJECT/global/networks/VPC"
-  require_ssl        = true
+  ssl_mode = "ENCRYPTED_ONLY"
   authorized_networks = [
     {
       name  = "office-network"
@@ -214,7 +213,6 @@ backup_configuration = {
 | `db_charset` | Database character set | `string` | `"UTF8"` |
 | `db_collation` | Database collation | `string` | `"en_US.UTF8"` |
 | `user_name` | Initial user name | `string` | `""` |
-| `user_password` | Initial user password | `string` | `""` |
 
 ### Advanced Configuration
 
@@ -276,15 +274,14 @@ backup_configuration = {
 ip_configuration = {
   ipv4_enabled    = false  # No public IP
   private_network = var.vpc_network
-  require_ssl     = true   # Force SSL connections
+  ssl_mode = "ENCRYPTED_ONLY"   # Force SSL connections
   authorized_networks = [] # Use VPC firewall rules instead
 }
 ```
 
 ### Authentication
 ```hcl
-# Use strong passwords or IAM database authentication
-user_password = random_password.db_password.result
+# The module generates the default password. Restrict Terraform state access.
 
 # Enable IAM database authentication
 database_flags = [

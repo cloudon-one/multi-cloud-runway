@@ -5,8 +5,7 @@ Simulates every SCP under aws/security/scp/policies/ against fixture cases in
 scripts/fixtures/scp-cases.yaml and asserts the expected allow/deny outcome.
 
 Gate rules:
-  - unparseable/empty policy file  -> FAIL, unless waived with a reason in
-    scripts/config/scp-waivers.yaml (pre-existing 0-byte files; see evidence)
+  - unparseable/empty policy file  -> FAIL
   - parseable policy without >= 3 fixture cases -> FAIL (plan: "SCPs without
     test cases fail the gate")
   - any case whose simulated outcome differs from `expect` -> FAIL
@@ -33,7 +32,6 @@ from lib import loaders  # noqa: E402
 REPO = loaders.REPO_ROOT
 POLICY_DIR = REPO / "aws-terragrunt-configuration" / "aws" / "security" / "scp" / "policies"
 FIXTURES = REPO / "scripts" / "fixtures" / "scp-cases.yaml"
-WAIVERS = REPO / "scripts" / "config" / "scp-waivers.yaml"
 
 NEGATED_OPS = {"StringNotEquals", "StringNotLike", "ArnNotLike"}
 
@@ -109,24 +107,15 @@ def evaluate(policy, context):
 
 def main():
     fixtures = (loaders.load_vars_yaml(FIXTURES) or {}).get("policies", {})
-    waivers = {}
-    if WAIVERS.exists():
-        for w in (loaders.load_vars_yaml(WAIVERS) or {}).get("waivers", []) or []:
-            if not w.get("reason"):
-                print(f"ERROR: waiver for {w.get('file')} has no reason", file=sys.stderr)
-                return 2
-            waivers[w["file"]] = w["reason"]
-
-    failures, warnings, passed = [], [], 0
+    failures, passed = [], 0
+    missing = set(fixtures) - {pf.name for pf in POLICY_DIR.glob("*.json")}
+    failures.extend(f"{name}: policy file missing" for name in sorted(missing))
     for pf in sorted(POLICY_DIR.glob("*.json")):
         name = pf.name
         text = pf.read_text(encoding="utf-8").strip()
         if not text:
             msg = f"{name}: empty policy file (would fail at apply)"
-            if name in waivers:
-                warnings.append(f"{msg} — WAIVED: {waivers[name]}")
-            else:
-                failures.append(msg)
+            failures.append(msg)
             continue
         try:
             policy = json.loads(text)
@@ -146,10 +135,7 @@ def main():
             else:
                 passed += 1
 
-    for w in warnings:
-        print(f"WARN: {w}")
-    print(f"validate-scp: {passed} cases passed, {len(failures)} failures, "
-          f"{len(warnings)} waived")
+    print(f"validate-scp: {passed} cases passed, {len(failures)} failures")
     if failures:
         for f in failures:
             print(f"FAIL: {f}", file=sys.stderr)

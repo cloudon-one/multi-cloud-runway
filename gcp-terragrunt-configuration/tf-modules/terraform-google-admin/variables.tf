@@ -49,18 +49,6 @@ variable "admin_folder" {
   default     = true
 }
 
-variable "skip_gcloud_download" {
-  description = "If set to false the gcloud binaries will be downloaded. Use for Terraform Cloud"
-  type        = bool
-  default     = true
-}
-
-variable "create_admin_buckets" {
-  description = "Whether to create admin_state_bucket. Turn this off when using with Terraform Cloud."
-  type        = bool
-  default     = true
-}
-
 variable "environment_state_buckets" {
   description = "Mapping of the state bucket suffix and location. The GCS bucket name will be in the form <ADMIN-PROJECT-ID>-<SUFFIX>."
   type        = map(string)

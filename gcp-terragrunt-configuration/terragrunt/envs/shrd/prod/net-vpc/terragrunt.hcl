@@ -4,8 +4,7 @@ terraform {
 
 inputs = merge(local.resource_vars["inputs"], {
 
-  folder_id   = dependency.admin.outputs.folders["${local.folder_id}"].name
-  environment = local.environment
+  folder_id = dependency.admin.outputs.folders["${local.folder_id}"].name
 })
 
 locals {

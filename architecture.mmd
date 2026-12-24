@@ -19,11 +19,9 @@ graph TB
         g_shrd_dev -.peering.- g_dev_eu
         g_stg_eu["stg/eu: cloudon-vpc-eu-stg"]
         g_shrd_prod -.peering.- g_stg_eu
-        g_us__["us/-: cloudon-vpc-eu-stg"]
-        g_shrd_dev -.peering.- g_us__
         g_prod_us["prod/us: cloudon-prod-us-vpc"]
         g_shrd_prod -.peering.- g_prod_us
         g_prod_eu["prod/eu: cloudon-prod-eu-vpc"]
         g_shrd_prod -.peering.- g_prod_eu
     end
-    %% generated-from: sha256:cdb3d9bd375e51a4356f344a5a2d02def4aaa89c5217d0e55fd0401158ad1f2e
+    %% generated-from: sha256:16c720fcd86d43e881029212c31f83f1543fac7cbefcec5a9de1615202c0ab62

@@ -11,7 +11,6 @@ inputs = merge(local.resource_vars["inputs"], {
       shared_vpc_subnets   = dependency.net-vpc.outputs.subnets_self_links
     })
   }
-  environment = local.environment
 })
 
 locals {

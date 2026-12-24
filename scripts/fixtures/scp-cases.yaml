@@ -121,3 +121,63 @@ policies:
       - name: controltower-exempt-outside-regions
         context: {action: "ec2:RunInstances", "aws:RequestedRegion": "ap-southeast-1", "aws:PrincipalARN": "arn:aws:iam::111122223333:role/AWSControlTowerExecution"}
         expect: allow
+
+  dev.json:
+    cases:
+      - name: deny-LeaveOrganization
+        context: {action: "organizations:LeaveOrganization"}
+        expect: deny
+      - name: deny-StopLogging
+        context: {action: "cloudtrail:StopLogging"}
+        expect: deny
+      - name: deny-DeleteTrail
+        context: {action: "cloudtrail:DeleteTrail"}
+        expect: deny
+      - name: allow-DescribeTrails
+        context: {action: "cloudtrail:DescribeTrails"}
+        expect: allow
+      - name: allow-DescribeConfigurationRecorders
+        context: {action: "config:DescribeConfigurationRecorders"}
+        expect: allow
+
+  dev_infra.json:
+    cases:
+      - name: deny-LeaveOrganization
+        context: {action: "organizations:LeaveOrganization"}
+        expect: deny
+      - name: deny-StopConfigurationRecorder
+        context: {action: "config:StopConfigurationRecorder"}
+        expect: deny
+      - name: deny-DeleteConfigurationRecorder
+        context: {action: "config:DeleteConfigurationRecorder"}
+        expect: deny
+      - name: allow-DescribeTrails
+        context: {action: "cloudtrail:DescribeTrails"}
+        expect: allow
+      - name: allow-DescribeConfigurationRecorders
+        context: {action: "config:DescribeConfigurationRecorders"}
+        expect: allow
+
+  prod_infra.json:
+    cases:
+      - name: deny-LeaveOrganization
+        context: {action: "organizations:LeaveOrganization"}
+        expect: deny
+      - name: deny-StopLogging
+        context: {action: "cloudtrail:StopLogging"}
+        expect: deny
+      - name: deny-DeleteTrail
+        context: {action: "cloudtrail:DeleteTrail"}
+        expect: deny
+      - name: deny-StopConfigurationRecorder
+        context: {action: "config:StopConfigurationRecorder"}
+        expect: deny
+      - name: deny-DeleteConfigurationRecorder
+        context: {action: "config:DeleteConfigurationRecorder"}
+        expect: deny
+      - name: allow-DescribeTrails
+        context: {action: "cloudtrail:DescribeTrails"}
+        expect: allow
+      - name: allow-DescribeConfigurationRecorders
+        context: {action: "config:DescribeConfigurationRecorders"}
+        expect: allow

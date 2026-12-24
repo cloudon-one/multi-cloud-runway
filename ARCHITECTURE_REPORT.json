@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "generator": "scripts/architecture-score.py",
-  "generated_at": "2026-08-04T07:06:55Z",
-  "source_hash": "cdb3d9bd375e51a4356f344a5a2d02def4aaa89c5217d0e55fd0401158ad1f2e",
-  "score": 36.5,
+  "generated_at": "2026-12-24T08:51:43Z",
+  "source_hash": "16c720fcd86d43e881029212c31f83f1543fac7cbefcec5a9de1615202c0ab62",
+  "score": 42.5,
   "grade": "F",
   "totals": {
     "checks": 18,
     "pass": 9,
-    "warn": 3,
-    "fail": 6,
+    "warn": 4,
+    "fail": 5,
     "na": 0
   },
   "checks": [
@@ -81,10 +81,10 @@
     {
       "category": "Encryption",
       "check": "aws-data-services-cmk",
-      "status": "FAIL",
-      "score_impact": 12,
+      "status": "WARN",
+      "score_impact": 6.0,
       "weight": 12,
-      "explanation": "explicit-off: ['us-stg/aurora: storage_encrypted=false', 'eu-stg/aurora: storage_encrypted=false', 'us-dev/aurora: storage_encrypted=false']; default-key-only: 12 services",
+      "explanation": "explicit-off: []; default-key-only: 15 services",
       "evidence_path": "aws vars.yaml Environments.*.Resources.{rds,aurora,dynamodb,redis,s3}",
       "controls": [
         "PCI-DSS 3.4",

@@ -7,7 +7,7 @@ resource "google_compute_global_address" "google-managed-services-range" {
   prefix_length = var.prefix_length
   ip_version    = var.ip_version
   address_type  = "INTERNAL"
-  network       = var.vpc_network
+  network       = var.network
 }
 
 # Creates the peering with the producer network.
@@ -54,7 +54,6 @@ module "pg" {
   db_collation                     = var.db_collation
   additional_databases             = var.additional_databases
   user_name                        = var.user_name
-  user_password                    = var.user_password
   additional_users                 = var.additional_users
   encryption_key_name              = var.encryption_key_name
   deletion_protection              = var.deletion_protection
@@ -62,7 +61,7 @@ module "pg" {
   enable_default_db                = var.enable_default_db
   enable_default_user              = var.enable_default_user
   delete_timeout                   = var.delete_timeout
-  iam_user_emails                  = var.iam_user_emails
+  iam_users                        = [for email in var.iam_user_emails : { id = email, email = email }]
   insights_config                  = var.insights_config
   module_depends_on                = var.module_depends_on
   update_timeout                   = var.update_timeout

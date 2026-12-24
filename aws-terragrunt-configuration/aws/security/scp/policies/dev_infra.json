@@ -1,0 +1,15 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ProtectOrganizationAndAudit",
+      "Effect": "Deny",
+      "Action": [
+        "organizations:LeaveOrganization",
+        "config:StopConfigurationRecorder",
+        "config:DeleteConfigurationRecorder"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

@@ -252,7 +252,7 @@ def render(matrix):
         "- README claims GuardDuty; no GuardDuty stack exists (G3-7 closes this).",
         "",
     ]
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines).rstrip() + "\n"
 
 
 def main():

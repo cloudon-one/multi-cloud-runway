@@ -183,6 +183,8 @@ variable "enable_kubernetes_alpha" {
 
 variable "cluster_autoscaling" {
   type = object({
+    auto_repair         = optional(bool, true)
+    auto_upgrade        = optional(bool, true)
     enabled             = bool
     autoscaling_profile = string
     min_cpu_cores       = number
@@ -268,6 +270,7 @@ variable "ip_masq_link_local" {
 }
 
 variable "configure_ip_masq" {
+  type        = bool
   description = "Enables the installation of ip masquerading, which is usually no longer required when using aliasied IP addresses. IP masquerading uses a kubectl call, so when you have a private cluster, you will need access to the API server."
   default     = false
 }
@@ -308,18 +311,6 @@ variable "service_account" {
   default     = ""
 }
 
-variable "basic_auth_username" {
-  type        = string
-  description = "The username to be used with Basic Authentication. An empty value will disable Basic Authentication, which is the recommended configuration."
-  default     = ""
-}
-
-variable "basic_auth_password" {
-  type        = string
-  description = "The password to be used with Basic Authentication."
-  default     = ""
-}
-
 variable "issue_client_certificate" {
   type        = bool
   description = "Issues a client certificate to authenticate to the cluster endpoint. To maximize the security of your cluster, leave this option disabled. Client certificates don't automatically rotate and aren't easily revocable. WARNING: changing this after cluster creation is destructive!"
@@ -327,6 +318,7 @@ variable "issue_client_certificate" {
 }
 
 variable "cluster_ipv4_cidr" {
+  type        = string
   default     = null
   description = "The IP address range of the kubernetes pods in this cluster. Default is an automatically assigned CIDR."
 }
@@ -337,13 +329,8 @@ variable "cluster_resource_labels" {
   default     = {}
 }
 
-variable "skip_provisioners" {
-  type        = bool
-  description = "Flag to skip all local-exec provisioners. It breaks `stub_domains` and `upstream_nameservers` variables functionality."
-  default     = false
-}
-
 variable "default_max_pods_per_node" {
+  type        = number
   description = "The maximum number of pods to schedule per node"
   default     = 110
 }
@@ -379,8 +366,8 @@ variable "master_global_access_enabled" {
   default = true
 }
 
-
 variable "istio" {
+  type        = bool
   description = "(Beta) Enable Istio addon"
   default     = false
 }
@@ -422,11 +409,13 @@ variable "database_encryption" {
 }
 
 variable "cloudrun" {
+  type        = bool
   description = "(Beta) Enable CloudRun addon"
   default     = false
 }
 
 variable "enable_binary_authorization" {
+  type        = bool
   description = "Enable BinAuthZ Admission controller"
   default     = false
 }
@@ -485,7 +474,6 @@ variable "enable_shielded_nodes" {
   default     = true
 }
 
-
 variable "add_cluster_firewall_rules" {
   type        = bool
   description = "Create additional firewall rules"
@@ -504,12 +492,6 @@ variable "firewall_inbound_ports" {
   default     = ["8443", "9443", "15017"]
 }
 
-variable "gcloud_upgrade" {
-  type        = bool
-  description = "Whether to upgrade gcloud at runtime"
-  default     = false
-}
-
 variable "disable_default_snat" {
   type        = bool
   description = "Whether to disable the default SNAT to support the private use of public IP addresses"
@@ -522,39 +504,21 @@ variable "disable_default_snat" {
 # user_by_email:  An email address of a user to grant access to.
 # group_by_email: An email address of a Google Group to grant access to.
 # special_group: A special group to grant access to.
-variable "bq_access" {
-  description = "An array of objects that define dataset access for one or more entities."
-  type        = any
-
-  # At least one owner access is required.
-  default = [{
-    role          = "roles/bigquery.dataOwner"
-    special_group = "projectOwners"
-  }]
-}
-
-variable "dataset_labels" {
-  description = "Key value pairs in a map for dataset labels"
-  type        = map(string)
-  default     = {}
-}
-
-variable "dataset_location" {
-  description = "Dataset location"
-  type        = string
-  default     = null
-}
-
-variable "delete_contents_on_destroy" {
-  description = "If set to true, delete all the tables in the dataset when destroying the resource; otherwise, destroying the resource will fail if tables are present."
-  type        = bool
-  default     = true
-}
 
 variable "application_secrets_key_rotation_period" {
   description = "Every time this period passes, generate a new CryptKeyVersion and set it as the primary key. The first rotation will take place after the specified period. The rotation period has the format of ta decimal numbmer with up to 9 fractional digits, followed by the letter s (seconds). It must be greater than a day (ie, 86400)"
   type        = string
-  default     = null
+  default     = "7776000s"
+  nullable    = false
+  validation {
+    condition = try(
+      can(regex("^[0-9]+s$", var.application_secrets_key_rotation_period)) &&
+      tonumber(trimsuffix(var.application_secrets_key_rotation_period, "s")) >= 86400 &&
+      tonumber(trimsuffix(var.application_secrets_key_rotation_period, "s")) <= 7776000,
+      false
+    )
+    error_message = "Use an interval of 1 to 90 days in seconds."
+  }
 }
 
 variable "modify_gke_peer" {

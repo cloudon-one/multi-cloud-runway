@@ -4,18 +4,6 @@ variable "prefix" {
   default     = ""
 }
 
-variable "local_network" {
-  description = "Resource link of the network to add a peering to"
-  type        = string
-  default     = ""
-}
-
-variable "peer_network" {
-  description = "Resource link of the peer network"
-  type        = string
-  default     = ""
-}
-
 variable "export_local_custom_routes" {
   description = "Export custom routes to peer network from local network"
   type        = bool
@@ -48,4 +36,3 @@ variable "peerings" {
   }))
   default = {}
 }
-

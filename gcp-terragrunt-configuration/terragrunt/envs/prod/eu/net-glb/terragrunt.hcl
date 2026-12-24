@@ -3,10 +3,8 @@ terraform {
 }
 
 inputs = merge(local.resource_vars["inputs"], {
-  project_id  = dependency.net-vpc.outputs.project_id
-  svc_project = dependency.gke_project.outputs.projects["service"].project_id
-  network     = dependency.net-vpc.outputs.network_self_link
-  subnetwork  = dependency.net-vpc.outputs.subnets["europe-west1/gke-subnet"].self_link
+  project = dependency.net-vpc.outputs.project_id
+  network = dependency.net-vpc.outputs.network_self_link
 })
 
 locals {
@@ -45,20 +43,6 @@ dependency "net-vpc" {
   }
   mock_outputs_allowed_terraform_commands = ["validate", "plan"]
 }
-
-dependency "gke_project" {
-  config_path = "../svc-projects"
-  mock_outputs = {
-    projects = {
-      "service" = {
-        project_id     = "mock-service-project"
-        project_number = "000000000000"
-      }
-    }
-  }
-  mock_outputs_allowed_terraform_commands = ["validate", "plan"]
-}
-
 
 include "root" {
   path = find_in_parent_folders()

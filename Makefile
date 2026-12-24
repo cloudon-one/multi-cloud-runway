@@ -71,8 +71,9 @@ plan: aws-plan gcp-plan ## Generate infrastructure plans for all clouds
 # Format code
 fmt: ## Format Terraform and Terragrunt code
 	@echo "Formatting code..."
-	@find . -name "*.hcl" -exec terraform fmt {} \;
-	@find . -name "*.tf" -exec terraform fmt {} \;
+	@terraform fmt -recursive gcp-terragrunt-configuration/tf-modules
+	@terragrunt hcl fmt --working-dir aws-terragrunt-configuration
+	@terragrunt hcl fmt --working-dir gcp-terragrunt-configuration
 	@echo "✅ Code formatting completed"
 
 # Security scanning
@@ -219,7 +220,7 @@ version: ## Show version information for all tools
 # ---------------------------------------------------------------------------
 # Pre-production readiness gates (G1+ evidence spine)
 # ---------------------------------------------------------------------------
-.PHONY: score score-strict placeholders placeholder-gate assertions topology
+.PHONY: promotion-check score score-strict placeholders placeholder-gate assertions topology
 
 score: ## Architecture scorecard + JSON report (ARCHITECTURE_REPORT.json / _SCORECARD.md)
 	@python3 scripts/architecture-score.py
@@ -230,7 +231,11 @@ score-strict: ## Same as score, but fails below threshold / on FAIL checks
 placeholders: ## Regenerate PLACEHOLDERS.md (GR-4 register)
 	@python3 scripts/placeholder-scan.py
 
-placeholder-gate: ## Fail if any PLACEHOLDER_ token remains (pre-apply gate)
+promotion-check: ## Check all placeholder and organization bindings before promotion
+	@python3 scripts/placeholder-scan.py --strict
+	@bash aws-terragrunt-configuration/aws/security/scp/validate-targets.sh
+
+placeholder-gate: ## Fail for unregistered placeholder tokens
 	@python3 scripts/placeholder-scan.py --gate
 
 assertions: ## Intent -> output assertions (INPUT_ASSERTIONS.md)
@@ -248,34 +253,32 @@ topology: ## Regenerate NETWORK_TOPOLOGY.md + architecture.mmd from vars.yaml
 preprod-validate: ## run --all validate across stg trees only (both clouds)
 	@echo "Validating AWS stg (us + eu)..."
 	@cd aws-terragrunt-configuration/aws && terragrunt run --all --non-interactive \
-		--queue-include-dir "*/us/stg" --queue-include-dir "*/eu/stg" -- validate
+		--filter "./*/us/stg" --filter "./*/eu/stg" -- validate
 	@echo "Validating GCP stg..."
 	@cd gcp-terragrunt-configuration/terragrunt/envs && terragrunt run --all --non-interactive \
-		--queue-include-dir "stg/*/*" -- validate
+		--filter "./stg/*/*" -- validate
 
-preprod-plan: ## run --all plan across stg trees only; JSON plans to plans/
-	@mkdir -p plans
-	@echo "Planning AWS stg (us + eu)..."
-	@cd aws-terragrunt-configuration/aws && terragrunt run --all --non-interactive \
-		--queue-include-dir "*/us/stg" --queue-include-dir "*/eu/stg" -- plan -out=tfplan.binary
-	@echo "Planning GCP stg..."
-	@cd gcp-terragrunt-configuration/terragrunt/envs && terragrunt run --all --non-interactive \
-		--queue-include-dir "stg/*/*" -- plan -out=tfplan.binary
-	@echo "Collecting JSON plans..."
-	@find aws-terragrunt-configuration gcp-terragrunt-configuration -name tfplan.binary | while read f; do \
-		d=$$(dirname $$f); n=$$(echo $$d | tr '/' '_'); \
-		(cd $$d && terragrunt show -json tfplan.binary > $(CURDIR)/plans/$$n.json) || exit 1; \
-	done
-	@echo "✅ Plans in plans/"
+preprod-plan: ## Create and check a private, isolated set of staging plans
+	@set -eu; umask 077; mkdir -p plans; \
+	run=$$(mktemp -d "$(CURDIR)/plans/stg.XXXXXXXX"); \
+	echo "Sensitive plan directory: $$run"; \
+	(cd aws-terragrunt-configuration/aws && terragrunt run --all --non-interactive \
+		--filter "./*/us/stg" --filter "./*/eu/stg" \
+		--out-dir "$$run/binary/aws" --json-out-dir "$$run/json/aws" -- plan); \
+	python3 scripts/plan-guard.py --plans-dir "$$run/json/aws"; \
+	(cd gcp-terragrunt-configuration/terragrunt/envs && terragrunt run --all --non-interactive \
+		--filter "./stg/*/*" --out-dir "$$run/binary/gcp" --json-out-dir "$$run/json/gcp" -- plan); \
+	python3 scripts/plan-guard.py --plans-dir "$$run/json/gcp"
 
-preprod-gates-local: ## Local equivalent of .github/workflows/preprod-gates.yml (CI billing-locked)
+preprod-gates-local: ## Extended local preproduction checks, including generated docs
 	@echo "== architecture-score (threshold from .github/gate-thresholds.yaml)"
 	@MIN=$$(python3 -c "import yaml;print(yaml.safe_load(open('.github/gate-thresholds.yaml'))['min_architecture_score'])"); \
 		python3 scripts/architecture-score.py --min-score $$MIN
 	@echo "== placeholder-gate"
 	@python3 scripts/placeholder-scan.py --gate
-	@echo "== input-assertions (advisory until G5)"
-	@python3 scripts/input-assertions.py --check || echo "  (advisory: non-blocking until G5)"
+	@echo "== input-assertions and shared settings"
+	@python3 scripts/input-assertions.py --check
+	@python3 scripts/validate-settings.py
 	@echo "== doc-freshness"
 	@python3 scripts/validate-docs.py --check-staleness
 	@echo "== security-scan (thresholds)"

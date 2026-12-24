@@ -11,7 +11,7 @@ data "google_folder" "org_parent_folder" {
 resource "google_folder" "audit_folder" {
   count        = var.audit_folder ? 1 : 0
   display_name = var.audit_folder_name
-  parent       = var.org_parent_folder != "" ? data.google_folder.org_parent_folder.0.id : data.google_organization.org.name
+  parent       = var.org_parent_folder != "" ? data.google_folder.org_parent_folder[0].id : data.google_organization.org.name
 }
 
 module "audit_project" {
@@ -21,7 +21,7 @@ module "audit_project" {
   project_id                 = var.audit_project_id
   random_project_id          = var.audit_random_project_id
   org_id                     = data.google_organization.org.org_id
-  folder_id                  = var.audit_folder ? google_folder.audit_folder.0.name : null
+  folder_id                  = var.audit_folder ? google_folder.audit_folder[0].name : null
   billing_account            = var.billing_account
   default_service_account    = "deprivilege"
   lien                       = true
@@ -47,8 +47,11 @@ module "log_export" {
 
 module "destination" {
   source                   = "terraform-google-modules/log-export/google//modules/pubsub"
+  version                  = "8.1.0"
   project_id               = module.audit_project.project_id
   topic_name               = var.topic_name
   log_sink_writer_identity = module.log_export.writer_identity
-  create_subscriber        = true
+  create_subscriber        = var.create_subscriber
+  create_push_subscriber   = var.create_push_subscriber
+  push_endpoint            = var.push_endpoint
 }

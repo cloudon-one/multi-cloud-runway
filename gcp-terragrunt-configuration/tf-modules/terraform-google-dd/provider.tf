@@ -2,7 +2,7 @@ terraform {
   required_providers {
     datadog = {
       source  = "datadog/datadog"
-      version = ">= 3.0"
+      version = "~> 3.73"
     }
     google = {
       source  = "hashicorp/google"
@@ -13,10 +13,5 @@ terraform {
       version = ">= 2.0"
     }
   }
-  required_version = ">= 0.12.26"
-}
-
-provider "datadog" {
-  api_key = var.datadog_api_key
-  app_key = var.datadog_app_key
+  required_version = ">= 1.5.7"
 }

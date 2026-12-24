@@ -49,7 +49,7 @@ resource "google_org_policy_policy" "folder_enforced" {
 
   spec {
     rules {
-      enforce = each.value.cfg.type == "boolean" ? (each.value.cfg.enforce ? "TRUE" : "FALSE") : null
+      enforce  = each.value.cfg.type == "boolean" ? (each.value.cfg.enforce ? "TRUE" : "FALSE") : null
       deny_all = each.value.cfg.type == "list" && each.value.cfg.deny_all ? "TRUE" : null
 
       dynamic "values" {

@@ -8,18 +8,14 @@
 # per GR-7; target >= 85 by G5 (make score-strict enforces the target form).
 min_architecture_score: 20
 
-# security scanners — measured baseline 2026-08-04 on a pristine index export
-# (scripts/security-gate.py): tfsec HIGH=4 (all in upstream GKE/SQL modules
-# as resolved with our inputs), checkov failed=44 (incl. CKV_TF_1 unpinned
-# module sources in tf-modules). Ratchet DOWN as gates fix findings.
-max_tfsec_high: 4
+# Defense in depth. Every individual finding also needs a scoped, dated exception.
+max_tfsec_high: 3
 max_tfsec_critical: 0
-max_checkov_failed: 44
+max_checkov_failed: 28
 
 # placeholder gate (GR-4): tokens listed here are tolerated pre-apply.
 # Must be empty for stg promotion (G7). Each entry names its resolver.
 allowed_placeholder_tokens:
-  - PLACEHOLDER_OU_ID_STG            # org admin: aws organizations list-organizational-units-for-parent
   - PLACEHOLDER_CIDR_INSPECTION_US   # network team / IPAM (G3-1)
   - PLACEHOLDER_CIDR_INSPECTION_EU   # network team / IPAM (G3-1)
   - PLACEHOLDER_GCP_DIRECTORY_CUSTOMER_ID   # gcloud organizations describe (G4-2)

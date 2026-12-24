@@ -91,11 +91,11 @@ def read_source(hcl_path: Path):
 
 
 def resolve_env_ref(hcl_path: Path, ref: str):
-    """If the ref is a terragrunt interpolation, resolve module_ref from the nearest _env.hcl."""
+    """If the ref is a terragrunt interpolation, resolve module_ref from the shared _module_version.hcl."""
     if ref is None or "${" not in ref:
         return ref
     for parent in hcl_path.parents:
-        env_hcl = parent / "_env.hcl"
+        env_hcl = parent / "_module_version.hcl"
         if env_hcl.exists():
             m = re.search(r'module_ref\s*=\s*"([^"]+)"', env_hcl.read_text(encoding="utf-8", errors="replace"))
             if m:

@@ -30,6 +30,7 @@ module "gce-lb-http" {
   security_policy                 = var.security_policy
   ssl                             = var.ssl
   ssl_certificates                = var.ssl_certificates
+  server_tls_policy               = var.server_tls_policy
   ssl_policy                      = var.ssl_policy
   target_service_accounts         = var.target_service_accounts
   target_tags                     = var.target_tags
