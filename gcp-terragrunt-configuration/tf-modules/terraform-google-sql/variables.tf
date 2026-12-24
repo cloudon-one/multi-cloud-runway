@@ -145,13 +145,17 @@ variable "ip_configuration" {
     authorized_networks = list(map(string))
     ipv4_enabled        = bool
     private_network     = string
-    require_ssl         = bool
+    ssl_mode            = optional(string, "ENCRYPTED_ONLY")
   })
+  validation {
+    condition     = !var.ip_configuration.ipv4_enabled && contains(["ENCRYPTED_ONLY", "TRUSTED_CLIENT_CERTIFICATE_REQUIRED"], var.ip_configuration.ssl_mode)
+    error_message = "Use private IP and encrypted connections for Cloud SQL."
+  }
   default = {
     authorized_networks = []
-    ipv4_enabled        = true
+    ipv4_enabled        = false
     private_network     = null
-    require_ssl         = null
+    ssl_mode            = "ENCRYPTED_ONLY"
   }
 }
 
@@ -174,11 +178,15 @@ variable "read_replicas" {
       authorized_networks = list(map(string))
       ipv4_enabled        = bool
       private_network     = string
-      require_ssl         = bool
+      ssl_mode            = optional(string, "ENCRYPTED_ONLY")
     })
     encryption_key_name = string
   }))
   default = []
+  validation {
+    condition     = alltrue([for replica in var.read_replicas : !replica.ip_configuration.ipv4_enabled && contains(["ENCRYPTED_ONLY", "TRUSTED_CLIENT_CERTIFICATE_REQUIRED"], replica.ip_configuration.ssl_mode)])
+    error_message = "Replicas must use private IP and encrypted connections."
+  }
 }
 
 variable "read_replica_name_suffix" {
@@ -221,17 +229,12 @@ variable "user_name" {
   default     = "default"
 }
 
-variable "user_password" {
-  description = "The password for the default user. If not set, a random one will be generated and available in the generated_user_password output variable."
-  type        = string
-  default     = ""
-}
-
 variable "additional_users" {
   description = "A list of users to be created in your cluster"
   type = list(object({
-    name     = string
-    password = string
+    name            = string
+    password        = optional(string)
+    random_password = optional(bool, true)
   }))
   default = []
 }
@@ -328,8 +331,8 @@ variable "iam_user_emails" {
 }
 
 variable "network" {
-  type    = string
-  default = ""
+  type        = string
+  description = "Shared VPC network self-link for private service access."
 }
 
 

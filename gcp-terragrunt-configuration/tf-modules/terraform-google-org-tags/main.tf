@@ -3,7 +3,7 @@
 # Controls: PCI-DSS 1.1 (workload classification), SOC2 CC6.1.
 
 terraform {
-  required_version = ">= 1.5.0"
+  required_version = ">= 1.5.7"
   required_providers {
     google = {
       source  = "hashicorp/google"

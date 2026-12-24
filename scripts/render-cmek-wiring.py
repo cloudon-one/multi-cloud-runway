@@ -108,7 +108,7 @@ def render():
             lines.append("```")
             lines.append("")
     lines += [rp.staleness_trailer(SOURCES), ""]
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines).rstrip() + "\n"
 
 
 def main():

@@ -15,7 +15,7 @@ output "admin_terraform_state_bucket" {
 
 output "admin_folder" {
   description = "Admin Folder ID"
-  value       = var.admin_folder ? google_folder.admin_folder.0.name : ""
+  value       = var.admin_folder ? google_folder.admin_folder[0].name : ""
 }
 
 output "folders" {

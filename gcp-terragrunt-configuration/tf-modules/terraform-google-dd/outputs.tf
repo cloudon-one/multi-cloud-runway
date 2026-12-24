@@ -1,5 +1,5 @@
 output "host_filters" {
-  value       = datadog_integration_gcp.project.host_filters
+  value       = join(",", sort(tolist(datadog_integration_gcp_sts.project.host_filters)))
   description = "Datadog monitoring host filters"
 }
 

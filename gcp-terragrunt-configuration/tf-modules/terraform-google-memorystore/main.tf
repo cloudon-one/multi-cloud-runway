@@ -39,6 +39,6 @@ module "memorystore" {
   redis_configs           = var.redis_configs
   redis_version           = var.redis_version
   region                  = var.region
-  reserved_ip_range       = "redis-${var.vpc_network}"
+  reserved_ip_range       = coalesce(var.reserved_ip_range, google_compute_global_address.google-managed-svc.name)
   tier                    = var.tier
 }

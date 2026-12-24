@@ -1,11 +1,13 @@
 locals {
   project_id = var.project_id != "" ? var.project_id : null
   project_roles = [
+    "roles/browser",
     "roles/cloudasset.viewer",
     "roles/compute.viewer",
     "roles/monitoring.viewer",
   ]
   project_services = [
+    "iamcredentials.googleapis.com",
     "cloudasset.googleapis.com",
     "cloudbilling.googleapis.com",
     "compute.googleapis.com",
@@ -29,10 +31,6 @@ resource "google_project_service" "required" {
   service            = each.key
 }
 
-resource "google_service_account_key" "datadog" {
-  service_account_id = module.service_account.email
-}
-
 resource "google_project_iam_member" "service_account" {
   for_each = toset(local.project_roles)
 
@@ -41,11 +39,14 @@ resource "google_project_iam_member" "service_account" {
   member  = "serviceAccount:${module.service_account.email}"
 }
 
-resource "datadog_integration_gcp" "project" {
-  project_id     = jsondecode(base64decode(google_service_account_key.datadog.private_key))["project_id"]
-  private_key    = jsondecode(base64decode(google_service_account_key.datadog.private_key))["private_key"]
-  private_key_id = jsondecode(base64decode(google_service_account_key.datadog.private_key))["private_key_id"]
-  client_email   = jsondecode(base64decode(google_service_account_key.datadog.private_key))["client_email"]
-  client_id      = jsondecode(base64decode(google_service_account_key.datadog.private_key))["client_id"]
-  host_filters   = join(",", sort(var.host_filters))
+resource "datadog_integration_gcp_sts" "project" {
+  client_email = module.service_account.email
+  host_filters = var.host_filters
+  depends_on   = [google_project_service.required, google_project_iam_member.service_account]
+}
+
+resource "google_service_account_iam_member" "datadog_delegate" {
+  service_account_id = "projects/${local.project_id}/serviceAccounts/${module.service_account.email}"
+  role               = "roles/iam.serviceAccountTokenCreator"
+  member             = "serviceAccount:${datadog_integration_gcp_sts.project.delegate_account_email}"
 }

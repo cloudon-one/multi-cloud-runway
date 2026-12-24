@@ -1,0 +1,44 @@
+# Each entry allows one occurrence. Security review must renew or remove expired entries.
+- owner: cloudon-one/security
+  expires: "2027-03-24"
+  reason: Registry releases have exact versions. Review immutable mirrors before switching sources.
+  findings:
+    - CKV_TF_1 /tf-modules/terraform-google-admin/main.tf admin_project terraform-google-modules/project-factory/google
+    - CKV_TF_1 /tf-modules/terraform-google-audit/main.tf audit_project terraform-google-modules/project-factory/google
+    - CKV_TF_1 /tf-modules/terraform-google-audit/main.tf log_export terraform-google-modules/log-export/google
+    - CKV_TF_1 /tf-modules/terraform-google-audit/main.tf destination terraform-google-modules/log-export/google//modules/pubsub
+    - CKV_TF_1 /tf-modules/terraform-google-dd/main.tf service_account nephosolutions/iam-service-account/google
+    - CKV_TF_1 /tf-modules/terraform-google-dns/main.tf dns terraform-google-modules/cloud-dns/google
+    - CKV_TF_1 /tf-modules/terraform-google-gke/gke.tf gke terraform-google-modules/kubernetes-engine/google//modules/beta-private-cluster-update-variant
+    - CKV_TF_1 /tf-modules/terraform-google-gke/iam.tf gke-k8s-iam terraform-google-modules/iam/google//modules/projects_iam
+    - CKV_TF_1 /tf-modules/terraform-google-glb/main.tf gce-lb-http GoogleCloudPlatform/lb-http/google
+    - CKV_TF_1 /tf-modules/terraform-google-iam-permissions/main.tf organization_iam terraform-google-modules/iam/google//modules/organizations_iam
+    - CKV_TF_1 /tf-modules/terraform-google-iam-permissions/main.tf folder_iam terraform-google-modules/iam/google//modules/folders_iam
+    - CKV_TF_1 /tf-modules/terraform-google-iam-permissions/main.tf project_iam terraform-google-modules/iam/google//modules/projects_iam
+    - CKV_TF_1 /tf-modules/terraform-google-iam-permissions/main.tf subnet_iam terraform-google-modules/iam/google//modules/subnets_iam
+    - CKV_TF_1 /tf-modules/terraform-google-iam-permissions/main.tf storage_buckets_iam terraform-google-modules/iam/google//modules/storage_buckets_iam
+    - CKV_TF_1 /tf-modules/terraform-google-iam-permissions/main.tf service_account_iam terraform-google-modules/iam/google//modules/service_accounts_iam
+    - CKV_TF_1 /tf-modules/terraform-google-memorystore/main.tf memorystore terraform-google-modules/memorystore/google
+    - CKV_TF_1 /tf-modules/terraform-google-peering/main.tf peering terraform-google-modules/network/google//modules/network-peering
+    - CKV_TF_1 /tf-modules/terraform-google-projects/main.tf service_project terraform-google-modules/project-factory/google
+    - CKV_TF_1 /tf-modules/terraform-google-projects/main.tf active_apis terraform-google-modules/project-factory/google//modules/project_services
+    - CKV_TF_1 /tf-modules/terraform-google-projects/main.tf vpc terraform-google-modules/network/google
+    - CKV_TF_1 /tf-modules/terraform-google-projects/main.tf kms_rings terraform-google-modules/kms/google
+    - CKV_TF_1 /tf-modules/terraform-google-sql/main.tf pg GoogleCloudPlatform/sql-db/google//modules/postgresql
+    - CKV_TF_1 /tf-modules/terraform-google-svpc/main.tf host_project terraform-google-modules/project-factory/google
+    - CKV_TF_1 /tf-modules/terraform-google-svpc/main.tf vpc terraform-google-modules/network/google
+    - CKV_TF_1 /tf-modules/terraform-google-svpc/main.tf subnets_beta terraform-google-modules/network/google//modules/subnets-beta
+    - CKV_TF_1 /tf-modules/terraform-google-svpc/main.tf cloud-nat terraform-google-modules/cloud-nat/google
+    - CKV_TF_1 /tf-modules/terraform-google-vpn/main.tf vpn terraform-google-modules/vpn/google
+- owner: cloudon-one/security
+  expires: "2027-03-24"
+  reason: The isolated access log sink must not recursively write logs to itself.
+  findings:
+    - CKV_GCP_62 /tf-modules/terraform-google-admin/main.tf google_storage_bucket.state_access_logs
+- owner: cloudon-one/security
+  expires: "2027-03-24"
+  reason: Verify upstream findings against private GKE plans and Pod Security Admission before renewal.
+  findings:
+    - google-gke-enable-master-networks module.gke git::https:/github.com/terraform-google-modules/terraform-google-kubernetes-engine?ref=165a4ae3d5a8d8235b30fac8edd09fe7030d2046/modules/beta-private-cluster-update-variant/cluster.tf
+    - google-gke-enforce-pod-security-policy module.gke git::https:/github.com/terraform-google-modules/terraform-google-kubernetes-engine?ref=165a4ae3d5a8d8235b30fac8edd09fe7030d2046/modules/beta-private-cluster-update-variant/cluster.tf
+    - google-gke-metadata-endpoints-disabled module.gke git::https:/github.com/terraform-google-modules/terraform-google-kubernetes-engine?ref=165a4ae3d5a8d8235b30fac8edd09fe7030d2046/modules/beta-private-cluster-update-variant/cluster.tf

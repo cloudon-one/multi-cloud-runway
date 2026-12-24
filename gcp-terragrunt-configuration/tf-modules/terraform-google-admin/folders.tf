@@ -1,7 +1,7 @@
 resource "google_folder" "level_1" {
   for_each     = toset(var.folders.level1)
   display_name = each.key
-  parent       = var.org_parent_folder != "" ? data.google_folder.org_parent_folder.0.id : data.google_organization.org.name
+  parent       = var.org_parent_folder != "" ? data.google_folder.org_parent_folder[0].id : data.google_organization.org.name
 }
 
 locals {

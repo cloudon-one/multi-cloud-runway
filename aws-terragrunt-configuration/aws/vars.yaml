@@ -139,7 +139,7 @@ Environments:
         region: *DefReg
         inputs:
           name: "core-tgw"
-          ram_principals: #attached accounts ids
+          ram_principals: # Attached account IDs
             - XXXXXXXXXXXXXXX
 
           vpc_attachments:
@@ -217,47 +217,47 @@ Environments:
               description: "Dev OU protection policy"
               content: "policies/dev_infra.json"
               target_ids:
-                - "ou-XXXX-XXXXXXXX"
+                - "SCP_OU_DEV_INFRA"
             - name: "dev-workloads-protection"
               description: "Dev OU protection policy"
               content: "policies/dev.json"
               target_ids:
-                - "ou-XXXX-XXXXXXXX"
+                - "SCP_OU_DEV_WORKLOADS"
             - name: "global-protection"
               description: "Global protection policy"
               content: "policies/global.json"
               target_ids:
-                - "r-XXXXX"
+                - "SCP_ROOT"
             - name: "prod-infra-protection"
               description: "Prod OU protection policy"
               content: "policies/prod_infra.json"
               target_ids:
-                - "ou-XXXX-XXXXXXXX"
+                - "SCP_OU_PROD_INFRA"
             - name: "protect-security-services"
               description: "Deny disabling CloudTrail/Config/GuardDuty/SecurityHub/AccessAnalyzer"
               content: "policies/protect-security-services.json"
               target_ids:
-                - "PLACEHOLDER_OU_ID_STG"
+                - "SCP_OU_STG"
             - name: "require-imdsv2"
               description: "Deny RunInstances without IMDSv2 and metadata downgrades"
               content: "policies/require-imdsv2.json"
               target_ids:
-                - "PLACEHOLDER_OU_ID_STG"
+                - "SCP_OU_STG"
             - name: "region-restriction"
               description: "Deny actions outside us-east-2/eu-west-2, global services exempt"
               content: "policies/region-restriction.json"
               target_ids:
-                - "PLACEHOLDER_OU_ID_STG"
+                - "SCP_OU_STG"
             - name: "deny-root"
               description: "Deny all actions by root principals (CIS 1.1)"
               content: "policies/deny-root.json"
               target_ids:
-                - "PLACEHOLDER_OU_ID_STG"
+                - "SCP_OU_STG"
             - name: "guardrails-sandbox"
               description: "Non-prod instance-type/volume caps (SOC2 CC3.4)"
               content: "policies/guardrails-sandbox.json"
               target_ids:
-                - "PLACEHOLDER_OU_ID_STG"
+                - "SCP_OU_STG"
             - name: "quarantine"
               description: "Deny-all quarantine; UNATTACHED by default, attach to a compromised account during incident response (SOC2 CC6.2)"
               content: "policies/quarantine.json"
@@ -313,7 +313,7 @@ Environments:
             engine: "aurora-postgresql"
             engine_version: "14.9"
             instance_class: "db.r6g.xlarge"
-            storage_encrypted: false
+            storage_encrypted: true
             auto_minor_version_upgrade: true
             multi_az: false
             db_instance_role_associations:
@@ -407,14 +407,15 @@ Environments:
           iam_role_arn: "arn:aws:iam::XXXXXXXXXXXXXX:role/us-dev-eks-cluster"
           node_security_group_name: "sg-XXXXXXXXXXXXXX"
           cluster_additional_security_group_ids: ["sg-XXXXXXXXXXXXXX"]
-          cluster_endpoint_public_access: true
+          cluster_endpoint_public_access: false
+          cluster_endpoint_private_access: true
           eks_managed_node_groups:
           - name: "separate-eks-mng-spot"
             instance_types: ["m6i.large", "m6id.large", "m6in.large", "m6idn.large", "m6a.large"]
             min_size: 0
             max_size: 10
             desired_size: 2
-            ami_type: "AL2_x86_64"
+            ami_type: "AL2023_x86_64_STANDARD"
             capacity_type: "SPOT"
             access_entries:
             - principal: "arn:aws:iam::XXXXXXXXXXXXXX:role/admins"
@@ -551,7 +552,7 @@ Environments:
             engine: "aurora-postgresql"
             engine_version: "14.9"
             instance_class: "db.r6g.xlarge"
-            storage_encrypted: false
+            storage_encrypted: true
             auto_minor_version_upgrade: true
             multi_az: false
             db_instance_role_associations:
@@ -645,14 +646,15 @@ Environments:
           iam_role_arn: "arn:aws:iam::XXXXXXXXXXXXXX:role/us-stg-eks-cluster"
           node_security_group_name: "sg-XXXXXXXXXXXXXX"
           cluster_additional_security_group_ids: ["sg-XXXXXXXXXXXXXX"]
-          cluster_endpoint_public_access: true
+          cluster_endpoint_public_access: false
+          cluster_endpoint_private_access: true
           eks_managed_node_groups:
           - name: "separate-eks-mng-spot"
             instance_types: ["m6i.large", "m6id.large", "m6in.large", "m6idn.large", "m6a.large"]
             min_size: 0
             max_size: 10
             desired_size: 2
-            ami_type: "AL2_x86_64"
+            ami_type: "AL2023_x86_64_STANDARD"
             capacity_type: "SPOT"
             access_entries:
             - principal: "arn:aws:iam::XXXXXXXXXXXXXX:role/admins"
@@ -784,7 +786,7 @@ Environments:
             engine: "aurora-postgresql"
             engine_version: "14.9"
             instance_class: "db.r6g.xlarge"
-            storage_encrypted: false
+            storage_encrypted: true
             auto_minor_version_upgrade: true
             multi_az: false
             db_instance_role_associations:
@@ -878,14 +880,15 @@ Environments:
           iam_role_arn: "arn:aws:iam::XXXXXXXXXXXXXX:role/eu-stg-eks-cluster"
           node_security_group_name: "sg-XXXXXXXXXXXXXX"
           cluster_additional_security_group_ids: ["sg-XXXXXXXXXXXXXX"]
-          cluster_endpoint_public_access: true
+          cluster_endpoint_public_access: false
+          cluster_endpoint_private_access: true
           eks_managed_node_groups:
           - name: "separate-eks-mng-spot"
             instance_types: ["m6i.large", "m6id.large", "m6in.large", "m6idn.large", "m6a.large"]
             min_size: 0
             max_size: 10
             desired_size: 2
-            ami_type: "AL2_x86_64"
+            ami_type: "AL2023_x86_64_STANDARD"
             capacity_type: "SPOT"
             access_entries:
             - principal: "arn:aws:iam::XXXXXXXXXXXXXX:role/admins"
@@ -1002,7 +1005,7 @@ Environments:
             engine: "aurora-postgresql"
             engine_version: "14.9"
             instance_class: "db.r6g.xlarge"
-            storage_encrypted: false
+            storage_encrypted: true
             auto_minor_version_upgrade: true
             multi_az: false
             db_instance_role_associations:
@@ -1096,14 +1099,15 @@ Environments:
           iam_role_arn: "arn:aws:iam::XXXXXXXXXXXXXX:role/eu-west-eks-cluster"
           node_security_group_name: "sg-XXXXXXXXXXXXXX"
           cluster_additional_security_group_ids: ["sg-XXXXXXXXXXXXXX"]
-          cluster_endpoint_public_access: true
+          cluster_endpoint_public_access: false
+          cluster_endpoint_private_access: true
           eks_managed_node_groups:
           - name: "separate-eks-mng-spot"
             instance_types: ["m6i.large", "m6id.large", "m6in.large", "m6idn.large", "m6a.large"]
             min_size: 0
             max_size: 10
             desired_size: 2
-            ami_type: "AL2_x86_64"
+            ami_type: "AL2023_x86_64_STANDARD"
             capacity_type: "SPOT"
             access_entries:
             - principal: "arn:aws:iam::XXXXXXXXXXXXXX:role/admins"
@@ -1220,7 +1224,7 @@ Environments:
             engine: "aurora-postgresql"
             engine_version: "14.9"
             instance_class: "db.r6g.xlarge"
-            storage_encrypted: false
+            storage_encrypted: true
             auto_minor_version_upgrade: true
             multi_az: false
             db_instance_role_associations:
@@ -1314,14 +1318,15 @@ Environments:
           iam_role_arn: "arn:aws:iam::XXXXXXXXXXXXXX:role/us-prod-eks-cluster"
           node_security_group_name: "sg-XXXXXXXXXXXXXX"
           cluster_additional_security_group_ids: ["sg-XXXXXXXXXXXXXX"]
-          cluster_endpoint_public_access: true
+          cluster_endpoint_public_access: false
+          cluster_endpoint_private_access: true
           eks_managed_node_groups:
           - name: "separate-eks-mng-spot"
             instance_types: ["m6i.large", "m6id.large", "m6in.large", "m6idn.large", "m6a.large"]
             min_size: 0
             max_size: 10
             desired_size: 2
-            ami_type: "AL2_x86_64"
+            ami_type: "AL2023_x86_64_STANDARD"
             capacity_type: "SPOT"
             access_entries:
             - principal: "arn:aws:iam::XXXXXXXXXXXXXX:role/admins"

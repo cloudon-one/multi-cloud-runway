@@ -29,6 +29,10 @@ Supports **AWS** and **GCP** with compliance frameworks including PCI DSS, CIS B
 
 ## Quick Start
 
+Read the [security remediation and rollout guide](docs/security-review.md) before
+initialization or deployment. Use `make promotion-check` to identify unresolved
+deployment inputs. Local CI validation does not require cloud access.
+
 ```bash
 git clone https://github.com/cloudon-one/multi-cloud-runway.git
 cd multi-cloud-runway
@@ -114,7 +118,7 @@ make dev-plan            # Plan dev environment
 | Tool | Version | Purpose |
 |------|---------|---------|
 | Terragrunt | >= 1.0.0 | Infrastructure orchestration |
-| Terraform / OpenTofu | >= 1.5.0 | Infrastructure provisioning |
+| Terraform | 1.17.3 in CI | Infrastructure provisioning |
 | AWS CLI | >= 2.0 | AWS authentication |
 | Google Cloud SDK | Latest | GCP authentication |
 | pre-commit | Latest | Git hooks |
@@ -225,16 +229,20 @@ python3 scripts/validate-security-policies.py              # Policy validation
 
 ## CI/CD Pipeline
 
-GitHub Actions workflow (`.github/workflows/validate.yml`) runs on every PR and push to `main`:
+[Infrastructure Validation](.github/workflows/validate.yml) runs on pull requests
+to `main` and manual dispatch. New commits cancel superseded runs.
 
-| Job | Tool | Scope |
-|-----|------|-------|
-| terraform-fmt | `terraform fmt` | All `.tf` files |
-| tflint | TFLint | GCP tf-modules |
-| security-scan | Checkov | Terraform security analysis |
-| yaml-lint | yamllint | All YAML files |
-| markdown-lint | markdownlint | All Markdown files |
-| detect-secrets | detect-secrets | Secret leak prevention |
+One job scans tracked files for secrets. Markdown and license-only PRs stop there.
+Other PRs also run YAML lint, input and policy checks, formatting, TFLint,
+the tfsec and Checkov gates, and Terragrunt validation for both clouds.
+Manual dispatch runs every step.
+
+Cloud access is outside this workflow. Use `make preprod-gates-local` for the
+extended local suite, including architecture scoring and generated docs. Run
+`make preprod-validate` and `make preprod-plan` only with authorized staging access.
+Each run writes sensitive JSON and binary plans under a private `plans/stg.*` directory.
+The plan guard rejects missing plans and protected deletions. The external AWS module repository
+needs its own lint and security checks.
 
 ### Pre-commit Hooks
 

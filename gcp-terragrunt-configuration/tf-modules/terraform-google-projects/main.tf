@@ -60,7 +60,7 @@ module "vpc" {
 
 resource "google_service_account" "service_accounts" {
   for_each   = toset(distinct(local.service_accounts))
-  project    = module.service_project[split("--", each.key).1].project_id
+  project    = module.service_project[split("--", each.key)[1]].project_id
   account_id = split("--", each.key)[0]
 }
 

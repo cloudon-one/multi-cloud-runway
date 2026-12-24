@@ -11,6 +11,8 @@ crash.*.log
 # Terraform plan files
 *.tfplan
 *.tfplan.*
+tfplan.binary
+/plans/
 
 # Sensitive data
 secrets.yaml

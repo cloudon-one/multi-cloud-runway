@@ -23,6 +23,7 @@ module "vpc" {
   network_name                           = var.network_name
   delete_default_internet_gateway_routes = false
   shared_vpc_host                        = true
+  routes                                 = var.routes
   subnets                                = var.subnets
   secondary_ranges                       = var.secondary_ranges
 }

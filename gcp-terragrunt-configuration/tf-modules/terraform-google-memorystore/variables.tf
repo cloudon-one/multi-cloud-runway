@@ -92,11 +92,6 @@ variable "auth_enabled" {
   default     = false
 }
 
-variable "network_project_id" {
-  type    = string
-  default = ""
-}
-
 variable "vpc_network" {
   type    = string
   default = ""
@@ -126,4 +121,3 @@ variable "host_project" {
   type    = string
   default = ""
 }
-

@@ -49,15 +49,6 @@ allow:
       GLB declared for stg/eu but no stack exists (prod has one). Creating
       the stg GLB stack is a G4 scope decision; recorded, not hidden.
 
-  - key: envs.prod.us.resources.svc-gke.inputs.enable_network_egress_expoert
-    reason: &egress_typo >-
-      Typo of enable_network_egress_export in PROD vars — the input is
-      silently ignored, so network egress export is effectively OFF in prod
-      GKE. Prod is read-only in this plan (GR-3); fix logged in
-      docs/preprod/DEFERRED_PROD_CHANGES.md.
-  - key: envs.prod.eu.resources.svc-gke.inputs.enable_network_egress_expoert
-    reason: *egress_typo
-
   # --- G3 additions ---
   - key: Environments.us-stg.Resources.inspection
     reason: &inspection >-

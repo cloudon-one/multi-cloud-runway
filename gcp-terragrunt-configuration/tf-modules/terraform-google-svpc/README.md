@@ -22,7 +22,6 @@ module "shared_vpc" {
   project_name        = "shared-vpc-host"
   billing_account     = "012345-678901-234567"
   folder_id          = "folders/123456789012"
-  environment        = "production"
 
   # VPC Configuration
   network_name = "shared-production-vpc"

@@ -8,11 +8,6 @@ variable "domain" {
   type        = string
 }
 
-variable "environment" {
-  description = "Environment"
-  type        = string
-}
-
 variable "service_project_name" {
   description = "Service project name"
   type        = string

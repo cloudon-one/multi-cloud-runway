@@ -23,7 +23,6 @@ module "projects" {
   domain               = "example.com"
   billing_account      = "012345-678901-234567"
   service_project_name = "my-service-project"
-  environment          = "production"
 
   # Service Projects
   service_projects = {
@@ -87,7 +86,6 @@ module "projects" {
 | `domain` | Organization domain | `string` |
 | `billing_account` | Billing account ID | `string` |
 | `service_project_name` | Base name for service projects | `string` |
-| `environment` | Environment identifier | `string` |
 
 ### Service Projects Configuration
 

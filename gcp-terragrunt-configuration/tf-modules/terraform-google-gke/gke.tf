@@ -44,6 +44,7 @@ module "gke" {
   ip_masq_link_local                 = var.ip_masq_link_local
   logging_service                    = var.logging_service
   monitoring_service                 = var.monitoring_service
+  registry_project_ids               = var.registry_project_id == "" ? [] : [var.registry_project_id]
   grant_registry_access              = var.grant_registry_access
   issue_client_certificate           = var.issue_client_certificate
   cluster_ipv4_cidr                  = var.cluster_ipv4_cidr

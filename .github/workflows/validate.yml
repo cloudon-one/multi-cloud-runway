@@ -3,228 +3,92 @@ name: Infrastructure Validation
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  terraform-fmt:
-    name: Terraform Format
+  checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          terraform_version: "1.5.0"
-
-      - name: Clone AWS modules for format check
-        run: |
-          git clone --depth 1 --branch v1.0.0 \
-            https://github.com/cloudon-one/aws-terraform-modules.git /tmp/aws-modules
-
-      - name: Check .tf formatting (GCP local modules)
-        run: |
-          count=0
-          find gcp-terragrunt-configuration/tf-modules -name "*.tf" | while read f; do
-            echo "  $f"
-            terraform fmt -check -diff "$f" || exit 1
-            count=$((count + 1))
-          done
-          echo "Checked $count files"
-
-      - name: Check .tf formatting (AWS modules)
-        run: |
-          count=0
-          find /tmp/aws-modules -name "*.tf" | while read f; do
-            echo "  $f"
-            terraform fmt -check -diff "$f" || exit 1
-            count=$((count + 1))
-          done
-          echo "Checked $count files"
-
-  terragrunt-fmt:
-    name: Terragrunt HCL Format
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Terragrunt
-        run: |
-          curl -sL https://github.com/gruntwork-io/terragrunt/releases/download/v1.0.0/terragrunt_linux_amd64 \
-            -o /usr/local/bin/terragrunt && chmod +x /usr/local/bin/terragrunt
-
-      - name: Check .hcl formatting (AWS)
-        run: |
-          terragrunt hcl fmt --check --diff \
-            --exclude-dir .terragrunt-cache \
-            --working-dir aws-terragrunt-configuration
-
-      - name: Check .hcl formatting (GCP)
-        run: |
-          terragrunt hcl fmt --check --diff \
-            --exclude-dir .terragrunt-cache \
-            --working-dir gcp-terragrunt-configuration
-
-  tflint:
-    name: TFLint
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup TFLint
-        uses: terraform-linters/setup-tflint@v6
-
-      - name: Lint GCP modules
-        run: |
-          find gcp-terragrunt-configuration/tf-modules -mindepth 1 -maxdepth 1 -type d | while read dir; do
-            echo "Linting $dir"
-            (cd "$dir" && tflint --init && tflint --minimum-failure-severity=error) || exit 1
-          done
-
-      - name: Lint AWS modules (cloned)
-        run: |
-          git clone --depth 1 --branch v1.0.0 \
-            https://github.com/cloudon-one/aws-terraform-modules.git /tmp/aws-modules
-          find /tmp/aws-modules -mindepth 1 -maxdepth 1 -type d -name "aws-terraform-*" | while read dir; do
-            if ls "$dir"/*.tf 1>/dev/null 2>&1; then
-              echo "Linting $dir"
-              (cd "$dir" && tflint --init && tflint --minimum-failure-severity=error) || exit 1
-            fi
-          done
-
-  security-scan:
-    name: Security Scan
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Clone AWS modules for scanning
-        run: |
-          git clone --depth 1 --branch v1.0.0 \
-            https://github.com/cloudon-one/aws-terraform-modules.git /tmp/aws-modules
-
-      - name: Run Checkov (GCP modules)
-        uses: bridgecrewio/checkov-action@v12.3115.0
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          directory: gcp-terragrunt-configuration/tf-modules
-          framework: terraform
-          download_external_modules: true
-          skip_check: CKV_AWS_79,CKV_GCP_62,CKV_TF_1,CKV_TF_2,CKV_GCP_114
-          quiet: true
-          compact: true
-          soft_fail: true
-
-      - name: Run Checkov (AWS modules)
-        uses: bridgecrewio/checkov-action@v12.3115.0
-        with:
-          directory: /tmp/aws-modules
-          framework: terraform
-          download_external_modules: true
-          skip_check: CKV_AWS_79,CKV_TF_1,CKV_TF_2
-          quiet: true
-          compact: true
-          soft_fail: true
-
-      - name: Run Checkov (AWS Terragrunt configs)
-        uses: bridgecrewio/checkov-action@v12.3115.0
-        with:
-          directory: aws-terragrunt-configuration
-          framework: terraform
-          skip_check: CKV_AWS_79,CKV_TF_1,CKV_TF_2
-          quiet: true
-          compact: true
-          soft_fail: true
-
-      - name: Run Checkov (GCP Terragrunt configs)
-        uses: bridgecrewio/checkov-action@v12.3115.0
-        with:
-          directory: gcp-terragrunt-configuration/terragrunt
-          framework: terraform
-          skip_check: CKV_GCP_62,CKV_TF_1,CKV_TF_2,CKV_GCP_114
-          quiet: true
-          compact: true
-          soft_fail: true
-
-  yaml-lint:
-    name: YAML Lint
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install yamllint
-        run: pip install yamllint
-
-      - name: Run yamllint (CI configs)
+          python-version: "3.12"
+      - name: Select infrastructure checks
+        id: scope
         run: |
-          yamllint -c .yamllint.yaml \
-            .yamllint.yaml \
-            .github/workflows/*.yml
-
-      - name: Run yamllint (vars.yaml)
+          # A PR checkout is a merge commit. Compare it to its base parent.
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] &&
+             git diff --quiet HEAD^1 HEAD -- . ':!*.md' ':!LICENSE'; then
+            echo "infrastructure=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "infrastructure=true" >> "$GITHUB_OUTPUT"
+          fi
+      - run: python -m pip install -r .github/requirements.txt
+      - name: Detect new secrets in tracked files
         run: |
-          yamllint -c .yamllint-vars.yaml \
-            aws-terragrunt-configuration/aws/vars.yaml \
+          git ls-files -z -- ':!.secrets.baseline' |
+            xargs -0 detect-secrets-hook --no-verify --baseline .secrets.baseline
+      - name: Check YAML
+        if: steps.scope.outputs.infrastructure == 'true'
+        run: |
+          yamllint -c .yamllint.yaml .yamllint.yaml .github/workflows/*.yml
+          yamllint -c .yamllint-vars.yaml aws-terragrunt-configuration/aws/vars.yaml \
             gcp-terragrunt-configuration/terragrunt/vars.yaml
-
-  markdown-lint:
-    name: Markdown Lint
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Run markdownlint
-        uses: DavidAnson/markdownlint-cli2-action@v24.2.0
-        with:
-          config: .markdownlint.json
-
-  detect-secrets:
-    name: Detect Secrets
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install detect-secrets
-        run: pip install 'detect-secrets==1.5.0'
-
-      - name: Run detect-secrets
+      - name: Validate inputs and organization policies
+        if: steps.scope.outputs.infrastructure == 'true'
         run: |
-          cp .secrets.baseline /tmp/baseline-before.json
-          detect-secrets scan --baseline .secrets.baseline
-          diff <(jq 'del(.generated_at)' /tmp/baseline-before.json) \
-               <(jq 'del(.generated_at)' .secrets.baseline) || {
-            echo "::error::New secrets detected! Review .secrets.baseline changes."
-            exit 1
-          }
-          git checkout -- .secrets.baseline
-
-  validate-terragrunt:
-    name: Validate Terragrunt Configs
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v4
-        with:
-          terraform_version: "1.5.0"
-
-      - name: Setup Terragrunt
+          python3 scripts/placeholder-scan.py --gate
+          python3 scripts/input-assertions.py --check
+          python3 scripts/validate-settings.py
+          python3 scripts/test_security.py
+          python3 scripts/validate-scp.py
+      - name: Install verified Linux tools
+        if: steps.scope.outputs.infrastructure == 'true'
+        working-directory: ${{ runner.temp }}
         run: |
-          curl -sL https://github.com/gruntwork-io/terragrunt/releases/download/v1.0.0/terragrunt_linux_amd64 \
-            -o /usr/local/bin/terragrunt && chmod +x /usr/local/bin/terragrunt
-
-      - name: Validate AWS HCL syntax
+          curl -fsSLO https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_linux_amd64.zip
+          releases=https://github.com
+          curl -fsSLO "$releases/gruntwork-io/terragrunt/releases/download/v1.1.2/terragrunt_linux_amd64"
+          curl -fsSLO "$releases/terraform-linters/tflint/releases/download/v0.66.0/tflint_linux_amd64.zip"
+          curl -fsSLO "$releases/aquasecurity/tfsec/releases/download/v1.28.14/tfsec_1.28.14_linux_amd64.tar.gz"
+          sha256sum --check <<'SUMS'
+          c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510  terraform_1.17.3_linux_amd64.zip
+          534070d5b261a0e65b3f490479f602a8f80a0ae115e399a3786802cce658aeaa  terragrunt_linux_amd64
+          22be11cadc25cd02401e94c0ccc91aa63467debb8485c2a755d98f4c0a9d1e2e  tflint_linux_amd64.zip
+          329ae7f67f2f1813ebe08de498719ea7003c75d3ca24bb0b038369062508008e  tfsec_1.28.14_linux_amd64.tar.gz
+          SUMS
+          mkdir tools
+          unzip -q terraform_1.17.3_linux_amd64.zip terraform -d tools
+          unzip -q tflint_linux_amd64.zip tflint -d tools
+          tar -xzf tfsec_1.28.14_linux_amd64.tar.gz -C tools tfsec
+          install -m755 terragrunt_linux_amd64 tools/terragrunt
+          echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
+      - name: Check formatting and lint local modules
+        if: steps.scope.outputs.infrastructure == 'true'
         run: |
-          terragrunt hcl validate \
-            --exclude-dir .terragrunt-cache \
-            --working-dir aws-terragrunt-configuration
-
-      - name: Validate GCP HCL syntax
+          terraform fmt -check -recursive gcp-terragrunt-configuration/tf-modules
+          tflint --chdir=gcp-terragrunt-configuration/tf-modules --recursive --minimum-failure-severity=error
+          for tree in aws-terragrunt-configuration gcp-terragrunt-configuration; do
+            terragrunt hcl fmt --check --working-dir "$tree"
+          done
+      - name: Run security gates
+        if: steps.scope.outputs.infrastructure == 'true'
         run: |
-          terragrunt hcl validate \
-            --exclude-dir .terragrunt-cache \
-            --working-dir gcp-terragrunt-configuration
+          python -m pip install checkov==3.3.0 PyYAML==6.0.3
+          python3 scripts/security-gate.py
+      - name: Validate Terragrunt configurations
+        if: steps.scope.outputs.infrastructure == 'true'
+        run: |
+          terragrunt hcl validate --working-dir aws-terragrunt-configuration
+          terragrunt hcl validate --working-dir gcp-terragrunt-configuration

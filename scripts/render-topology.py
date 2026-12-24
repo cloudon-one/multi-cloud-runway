@@ -134,7 +134,7 @@ def render_markdown(avpcs, gnets):
             lines.append(f"| {n['folder']}/{n['env']} | {r['subnet']} | "
                          f"{r['name']} | `{r['cidr']}` |")
     lines += ["", rp.staleness_trailer(SOURCES), ""]
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines).rstrip() + "\n"
 
 
 def render_mermaid(avpcs, gnets):
@@ -160,7 +160,7 @@ def render_mermaid(avpcs, gnets):
             lines.append(f"        {peer} -.peering.- {node}")
     lines.append("    end")
     lines.append(f"    %% generated-from: sha256:{rp.source_hash(SOURCES)}")
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines).rstrip() + "\n"
 
 
 def build():

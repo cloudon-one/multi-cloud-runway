@@ -45,12 +45,6 @@ variable "log_sink_name" {
   default     = "organization_sink"
 }
 
-variable "skip_gcloud_download" {
-  description = "If set to false the gcloud binaries will be downloaded. Use for Terraform Cloud"
-  type        = bool
-  default     = true
-}
-
 variable "topic_name" {
   description = "The name of the pubsub topic to be created and used for log entries matching the filter."
   type        = string
@@ -60,7 +54,7 @@ variable "topic_name" {
 variable "create_push_subscriber" {
   description = "Whether to add a push configuration to the subcription. If 'true', a push subscription is created along with a service account that is granted roles/pubsub.subscriber and roles/pubsub.viewer to the topic."
   type        = bool
-  default     = true
+  default     = false
 }
 
 variable "create_subscriber" {
@@ -71,12 +65,6 @@ variable "create_subscriber" {
 
 variable "push_endpoint" {
   description = "The URL locating the endpoint to which messages should be pushed."
-  type        = string
-  default     = ""
-}
-
-variable "org_id" {
-  description = "Org ID"
   type        = string
   default     = ""
 }

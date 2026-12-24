@@ -32,7 +32,7 @@ Ensure you have the following tools installed and configured:
 
 ```bash
 # Required tools
-terraform --version  # >= 1.5.0
+terraform --version  # 1.17.3 in CI
 terragrunt --version  # >= 0.70.0
 aws --version        # >= 2.0.0
 gcloud version       # Latest SDK

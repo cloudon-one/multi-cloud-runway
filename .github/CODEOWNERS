@@ -6,3 +6,8 @@
 /gcp-terragrunt-configuration/terragrunt/envs/global/   @cloudon-one/security
 /.github/   @cloudon-one/security
 /scripts/   @cloudon-one/security
+/aws-terragrunt-configuration/aws/vars.yaml   @cloudon-one/security
+/aws-terragrunt-configuration/aws/_*.hcl   @cloudon-one/security
+/gcp-terragrunt-configuration/terragrunt/vars.yaml   @cloudon-one/security
+/gcp-terragrunt-configuration/tf-modules/   @cloudon-one/security
+/.secrets.baseline   @cloudon-one/security

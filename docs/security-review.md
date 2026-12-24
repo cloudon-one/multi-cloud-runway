@@ -1,0 +1,74 @@
+# Infrastructure security review and remediation plan
+
+## Current remediation status
+
+The review below records the original findings at `2fe49b9`. Its line references and scanner totals describe that revision. The following updates are local code changes. No cloud resources have been changed.
+
+| Priority | Implemented | Release condition |
+|---|---|---|
+| P0 | Removed all five SQL password values, the example password and their baseline hashes. The upstream SQL module generates the default password. CI rejects password fields in the shared GCP inputs. | Determine whether any old password was used. Rotate or revoke any live or uncertain credentials. Git history, existing plans and state may retain them. |
+| P1 | Enabled Aurora storage encryption, private EKS APIs and AL2023 node images. Filled three empty SCPs, removed waivers and tested 47 policy cases. Protected state buckets from public access and deletion, added a separate access log destination and ignored plan artifacts. | Rehearse database and node migrations, test private connectivity and verify the actual policy targets and IAM grants. |
+| P2 | Upgraded local and CI Terraform to 1.17.3. Pinned AWS modules to the commit behind v1.0.0, pinned the Pub/Sub source and recorded Linux provider checksums for all 18 local modules. Removed basic Owner and Editor grants, switched Datadog to STS, enabled GKE key rotation and deletion protection, enforced private SQL with TLS and restored autovacuum. | Check effective access, state compatibility, federation and client TLS before rollout. Provider versions remain module-specific. |
+| P3 | Separated the unused US staging example under `planned_staging`. Only EU staging has stacks. Corrected the production egress export spelling, preserving its declared false value. Added per-resource exception matching and expiration, CODEOWNERS coverage and a strict promotion check. | Confirm regional scope, egress telemetry requirements and the security team handle. Configure required reviews and checks after a successful hosted run. |
+| P4 | Regenerated documentation, aligned hooks, grouped Dependabot updates, fixed Terraform module validation errors and cleared 52 TFLint issues. | Review changes to module interfaces and compare actual CI minutes after rollout. |
+
+### Deployment sequence
+
+1. **Secure access first.** Review prior state and artifact readers. Block promotion until old database passwords are accounted for. A generated password still exists in Terraform state. Use an approved secret delivery process, restrict state and backups, and verify application reconnection with no plaintext in CI logs.
+2. **Prepare identities.** Confirm the read-only AWS and Google identities, network paths and backend access. Review removal of Owner and replacement of Editor with Browser. Existing unmanaged bindings may need separate revocation. Test replacement access before withdrawing old grants. The [Datadog migration](../gcp-terragrunt-configuration/tf-modules/terraform-google-dd/README.md) requires a verified STS cutover before legacy key removal.
+3. **Map AWS Organizations targets.** Supply the approved root ID as `SCP_ROOT` and OU IDs as `SCP_OU_DEV_INFRA`, `SCP_OU_DEV_WORKLOADS`, `SCP_OU_PROD_INFRA` and `SCP_OU_STG`. The hook checks syntax only. Verify each target in Organizations and confirm the attachment quota, including FullAWSAccess. Keep quarantine unattached. Test the new denies on a sandbox OU before deployment.
+4. **Resolve deployment inputs.** Run `make promotion-check`. This intentionally fails for the eight token types in the [placeholder register](../PLACEHOLDERS.md). Resolve values with the owning teams and retire their allowlist entries. Check masked IDs, missing load balancer names and backends, account and region routing separately. The repository does not supply these values. Resource names and roles in examples are not proof of actual inventory.
+5. **Review staged plans.** Isolate state per environment. Confirm state log delivery and retention, KMS access and rotation dates. Existing unencrypted Aurora databases require an encrypted restore and controlled cutover. Retain the old cluster for rollback until the new one is verified. Bring up replacement EKS node groups, check workloads and verify private API access from runners before switching endpoints. Stop if a plan contains unreviewed replacements or loss of access.
+
+### Compatibility and residual risk
+
+- Shared variables no longer accept inline passwords. Datadog takes provider credentials from the environment. The SQL module requires the network self-link. Obsolete unused Terraform inputs were removed, including legacy GKE basic authentication and unused environment arguments. Review direct callers outside this repository. Four former OpenTofu lockfiles now use the Terraform registry. Verify registry and state compatibility before switching existing runners. Only the Terraform modules were validated against provider schemas. Terragrunt validation used mock dependencies.
+- The security gate allows three named upstream GKE findings and 28 Checkov findings, comprising 27 exact registry releases lacking commit pins and the access log sink that must not log to itself. These are tracked in [security exceptions](../.github/security-exceptions.yaml) with a proposed security owner and review deadline of March 24, 2027. New findings cannot replace resolved findings by keeping the total constant.
+- The [architecture scorecard](../ARCHITECTURE_SCORECARD.md) remains below target. Open work includes staging inspection, missing CMEK links, AWS disaster recovery, regional parity and budgets. No geography, IP allocation, budget, identity or key ID was invented.
+
+## Original assessment
+
+Scope covers the configuration at `2fe49b9`, the local GCP modules, both Terragrunt trees, CI and a targeted GitHub Advisory Database check. Paths below use **AWS** for `aws-terragrunt-configuration/aws`, **GCP** for `gcp-terragrunt-configuration/terragrunt` and **modules** for `gcp-terragrunt-configuration/tf-modules`.
+
+No live inventory, credentials, state, images or external AWS module implementations were examined. Dependabot alert access returned HTTP 403. A configured value establishes intent only. Confirm effective settings with read-only inventory and reviewed plans. No deployment or compromise is established.
+
+## P0 — Triage today
+
+**Cloud SQL password reuse.** GCP `vars.yaml` lines 1001, 1255, 1484, 1745 and 2002 contain five literal password entries with just two distinct values. Both production regions share a value with development. Production `svc-sql/terragrunt.hcl` passes the YAML inputs through. The SQL module forwards the password at `terraform-google-sql/main.tf:57` and enables the default user by default. Two hashes already appear in the secret baseline. A green secret check cannot establish that these values are safe.
+
+- Security and database owners should immediately establish whether any value was ever used, including outside these stacks. Hold affected deployments. If used or uncertain, rotate per instance, update clients, revoke old access and review database and state access logs. Verify old credentials are invalid through the approved rotation process.
+- Remove literals and obsolete baseline entries. Prefer IAM database authentication or provision unique credentials outside Git with restricted state access. Enforce a rule against literal SQL passwords regardless of entropy. If all values are demonstrably synthetic and unused, close incident triage and block deploying those defaults.
+
+## P1 — Before the next deployment
+
+| Finding and evidence | Owner, fix and closure test |
+|---|---|
+| Five Aurora inputs disable encryption, including EU and US production. See AWS `vars.yaml:316,554,787,1005,1223` and `aurora/us/prod/terragrunt.hcl`. | Database team should inventory actual encryption and keys. Enforce encryption for new clusters. For existing unencrypted data, rehearse encrypted snapshot copies, restore, cutover and rollback. Require a reviewed plan with no unintended replacement. |
+| All five AWS EKS blocks enable the public API and specify EKS 1.34 with AL2 node images. See AWS `vars.yaml:1095–1106,1313–1324`. Public CIDR restrictions are unconfirmed. [AWS ended AL2 EKS images after 1.32](https://docs.aws.amazon.com/eks/latest/userguide/eks-optimized-ami.html). | Platform team should verify endpoint CIDRs, establish private admin connectivity, then disable public access or restrict it to approved ranges. Test AL2023 or Bottlerocket in staging, roll node groups and confirm workload health and API reachability. |
+| AWS `security/scp/policies/{dev,dev_infra,prod_infra}.json` are empty and waived. AWS `vars.yaml:231–260` contains placeholder targets. A passing fixture suite cannot guarantee attachment. | Organization admins should supply reviewed policies and real target mappings outside shared examples. Remove waivers, test deny and permitted operations in a sandbox OU, then verify effective attachments before promotion. |
+| State and plans can contain credentials. The old PR workflow granted OIDC capability to staging jobs and attempted to publish JSON plans for 30 days. `Makefile:256–268` still generates local plans. Seven scanned bucket instances lack explicit public access prevention and access logging in `terraform-google-admin/main.tf:32–54`. Uniform access and versioning are enabled. | CI and IAM owners should review historical artifacts and federation trust, revoke stale grants, restrict state readers, enforce public access prevention and verify data-access audit coverage. Confirm effective organization policy and bucket IAM. The workflow change removes automatic credentials and plan uploads. |
+
+## P2 — Next sprint
+
+- **Terraform CVE.** The previous CI pin and onboarding installation use 1.5.0. [CVE-2023-4782](https://github.com/advisories/GHSA-h626-pv66-hhm7) affects 1.0.8 through 1.5.6 during initialization. The first fixed release is 1.5.7. CI now uses checksum-verified 1.17.3. Update the separate cloud installation script and developer images, then validate state compatibility and compare plans before rollout. The tooling advisory does not establish a deployed vulnerability.
+- **IAM and key lifecycle.** GCP `vars.yaml:145,390,963,1224,1453` declares broad Owner or Editor roles. Some IAM blocks are undeployed per `scripts/config/assertion-allowlist.yaml`. Review effective grants, replace basic roles with scoped permissions and verify required operations. The Datadog module creates a service account key at `terraform-google-dd/main.tf:32`. Prefer federation where supported. GKE KMS rotation defaults to null in `terraform-google-gke/variables.tf:554`, with no destroy guard in `kms.tf:18`. Set a rotation interval of at most 90 days and protect active keys against destruction. Verify the next rotation and recovery procedure.
+- **SQL transport and maintenance.** GCP `vars.yaml:1735–1745,1992–2002` disables public IPv4 but leaves SSL enforcement unspecified and disables autovacuum. Verify the effective SSL mode, require encrypted connections and restore routine vacuuming unless an equivalent maintenance plan is tested.
+- **Dependencies.** Pin the unversioned Pub/Sub source at `terraform-google-audit/main.tf:48`. Review AWS `_env.hcl:7` tag v1.0.0 against the upstream release and pin reviewed commits where practical. The Google provider lockfiles contain both 5.45.2 and 6.50.0. Test upgrades by module and commit verified Linux hashes. Assign the AWS module repository its own required scan. Track transitive CLI, provider and module advisories separately.
+
+## P3 — Within 30 days
+
+- GCP `vars.yaml:1276` places US staging under `envs.us`. Only `envs/stg/eu` exists. Confirm regional intent, reconcile paths and test that each declared environment has exactly the intended stacks. Fix the misspelled production egress export key at lines 1657 and 1914, confirm the desired value and retire the allowlist entry.
+- Replace global scanner count allowances with reviewed per-resource exceptions, owners and expiry dates. Prevent a new finding from being offset by an unrelated fix. Extend checks to rendered module inputs where practical. Resolve staging placeholders and validate the missing stacks listed in `scripts/config/assertion-allowlist.yaml`.
+- After a successful hosted run, require the new checks in the main ruleset and verify CODEOWNERS coverage of both variables files and modules. Keep any future cloud plan workflow isolated behind a protected environment, trusted ref and least-privilege identity.
+
+## P4 — Maintenance backlog
+
+Regenerate missing or stale architecture, topology, coverage, placeholder and CMEK documentation. Review the 52 nonblocking TFLint issues. Align local hook versions and CLI syntax with CI. Repair Dependabot coverage for nested Terraform roots and replace the empty root pip target with a real dependency manifest if needed. Review job minutes after ten PRs.
+
+## Validation and CI changes
+
+- tfsec 1.28.14 returned zero critical and four high findings in upstream GKE and SQL code. Reconcile master network restrictions, metadata, pod security and SQL reachability against effective plans. Private endpoint and IPv4 inputs may mitigate some results. Evaluate current Pod Security Admission controls instead of enabling retired PodSecurityPolicy.
+- Checkov 3.3.0 reported 75 passed, 44 failed, one skipped and zero parsing errors. The failures cover 27 commit pins, one missing version, seven bucket access prevention checks, seven bucket logging checks and two KMS checks. Counts match the existing limits. These are configuration findings, not 44 CVEs. AWS has no local Terraform resource files, so an empty AWS tfsec result gives little assurance.
+- [Infrastructure Validation](https://github.com/cloudon-one/multi-cloud-runway/actions/runs/51466807933) and [Pre-Production Gates](https://github.com/cloudon-one/multi-cloud-runway/actions/runs/51466807862) launched 17 jobs on the sampled PR. Seven failed, including two advisory jobs. GitHub reported no required check contexts on main at review time.
+- The replacement runs one job per PR to main. Markdown and license-only changes run just the secret scan. It cancels superseded runs and avoids repeating checks on merge. Manual dispatch runs the full local validation path. Direct changes outside PRs need manual validation. Hosted runtime and billed minutes remain unmeasured.
+- Standalone Markdown, generated document freshness, scoring, evidence upload, external AWS clones, duplicate soft-fail scans and cloud jobs are removed from automatic CI. Local checks remain available. Formatting is fixed in two files. The secret baseline retains its existing SQL entries and identifies the scanner package pin. No new SQL value was accepted. Scanner process and malformed report failures now block the gate.
