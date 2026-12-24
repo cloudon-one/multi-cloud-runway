@@ -16,7 +16,7 @@ resource "google_folder" "audit_folder" {
 
 module "audit_project" {
   source                     = "terraform-google-modules/project-factory/google"
-  version                    = "15.0.1"
+  version                    = "18.4.0"
   name                       = var.audit_project_name
   project_id                 = var.audit_project_id
   random_project_id          = var.audit_random_project_id
