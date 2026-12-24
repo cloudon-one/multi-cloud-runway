@@ -34,11 +34,15 @@ jobs:
           else
             echo "infrastructure=true" >> "$GITHUB_OUTPUT"
           fi
-      - run: python -m pip install -r .github/requirements.txt
-      - name: Detect new secrets in tracked files
-        run: |
-          git ls-files -z -- ':!.secrets.baseline' |
-            xargs -0 detect-secrets-hook --no-verify --baseline .secrets.baseline
+      - name: CloudOn Git Security Scanner
+        uses: cloudon-one/git-security-scanner-public@67251dd8c8afc2cbd06bf3895afbb1a686b8ffa3 # v3.0.0
+        with:
+          scan_type: ${{ steps.scope.outputs.infrastructure == 'true' && 'all' || 'gitleaks' }}
+          fail_on_critical: 'true'
+          history: 'false'
+      - name: Install validation dependencies
+        if: steps.scope.outputs.infrastructure == 'true'
+        run: python -m pip install -r .github/requirements.txt
       - name: Check YAML
         if: steps.scope.outputs.infrastructure == 'true'
         run: |
