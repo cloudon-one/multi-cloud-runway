@@ -20,7 +20,7 @@ locals {
 module "service_project" {
   for_each                    = var.service_projects
   source                      = "terraform-google-modules/project-factory/google"
-  version                     = "15.0.1"
+  version                     = "18.4.0"
   name                        = var.service_project_name
   random_project_id           = true
   org_id                      = data.google_organization.org.org_id
@@ -37,7 +37,7 @@ module "service_project" {
 module "active_apis" {
   for_each      = var.service_projects
   source        = "terraform-google-modules/project-factory/google//modules/project_services"
-  version       = "15.0.1"
+  version       = "18.4.0"
   activate_apis = var.service_projects[each.key].active_apis
   project_id    = module.service_project[each.key].project_id
   depends_on    = [module.service_project]
