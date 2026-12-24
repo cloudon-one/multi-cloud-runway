@@ -8,7 +8,7 @@ terraform {
     }
     google-beta = {
       source  = "hashicorp/google-beta"
-      version = ">= 4.0, < 6.0"
+      version = ">= 4.0, < 8.13"
     }
   }
 }
