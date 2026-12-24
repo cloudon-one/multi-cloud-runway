@@ -35,7 +35,7 @@ module "audit_project" {
 
 module "log_export" {
   source                 = "terraform-google-modules/log-export/google"
-  version                = "8.1.0"
+  version                = "12.0.0"
   destination_uri        = module.destination.destination_uri
   filter                 = "logName:\"logs/cloudaudit.googleapis.com\""
   log_sink_name          = var.log_sink_name
@@ -47,7 +47,7 @@ module "log_export" {
 
 module "destination" {
   source                   = "terraform-google-modules/log-export/google//modules/pubsub"
-  version                  = "8.1.0"
+  version                  = "12.0.0"
   project_id               = module.audit_project.project_id
   topic_name               = var.topic_name
   log_sink_writer_identity = module.log_export.writer_identity
