@@ -4,7 +4,7 @@ data "google_organization" "org" {
 
 module "host_project" {
   source                     = "terraform-google-modules/project-factory/google"
-  version                    = "15.0.1"
+  version                    = "18.4.0"
   name                       = var.host_project_name
   random_project_id          = true
   org_id                     = data.google_organization.org.org_id
